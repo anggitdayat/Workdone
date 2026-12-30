@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Validator eBCC_T_NonOph</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(52,152,219,0.2); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 12px;
+    color: #333;
+    font-size: 15px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { color: #2c3e50; margin: 0 0 5px 0; font-size: 22px; }
+  .subtitle { color: #7f8c8d; margin-bottom: 18px; font-size: 13px; line-height: 1.5; }
+
+  .controls {
+    background: white;
+    padding: 16px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    border: 2px dashed transparent;
+    transition: all 0.2s;
+  }
+  .controls.drag-over { border-color: #3498db; background: #eef7fd; }
+  .controls input[type="file"] {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: #fafafa;
+    flex: 1;
+    min-width: 180px;
+    font-size: 15px;
+    min-height: 44px;
+  }
+  .controls button {
+    padding: 12px 22px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    min-height: 44px;
+    transition: background 0.2s;
+    touch-action: manipulation;
+  }
+  .controls button:hover { background: #2980b9; }
+  .controls button:active { background: #21618c; }
+  .controls button:disabled { background: #bdc3c7; cursor: not-allowed; }
+
+  .paste-area {
+    background: white;
+    padding: 16px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .paste-area textarea {
+    width: 100%;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 10px;
+    resize: vertical;
+    min-height: 90px;
+    -webkit-appearance: none;
+  }
+  .paste-area .hint {
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: white;
+    padding: 14px 10px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    text-align: center;
+  }
+  .card .label { font-size: 11px; color: #7f8c8d; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .card.ok .value { color: #27ae60; }
+  .card.err .value { color: #e74c3c; }
+  .card.warn .value { color: #f39c12; }
+  .card.info .value { color: #3498db; }
+
+  .output-area {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  pre {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 600px;
+    overflow-y: auto;
+    margin: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .downloads {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    background: white;
+    padding: 14px;
+    border-radius: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+  }
+  .downloads .label {
+    font-size: 13px;
+    color: #7f8c8d;
+    margin-right: 4px;
+    width: 100%;
+  }
+  .downloads button {
+    padding: 12px 18px;
+    background: #27ae60;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    min-height: 44px;
+    flex: 1;
+    min-width: 140px;
+    touch-action: manipulation;
+  }
+  .downloads button:hover { background: #229954; }
+  .downloads button:active { background: #1e8449; }
+  .downloads button:disabled { background: #bdc3c7; cursor: not-allowed; }
+  .downloads button.copy { background: #9b59b6; }
+  .downloads button.copy:hover { background: #8e44ad; }
+
+  .hidden { display: none; }
+  .status-msg { padding: 12px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+  .status-msg.error { background: #fee; color: #c0392b; border-left: 4px solid #e74c3c; }
+  .status-msg.success { background: #efe; color: #27ae60; border-left: 4px solid #27ae60; }
+  .status-msg.info { background: #eef7fd; color: #2980b9; border-left: 4px solid #3498db; }
+
+  .preview-box {
+    background: #fafafa;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 10px;
+    color: #555;
+    max-height: 100px;
+    overflow: hidden;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .preview-box strong { color: #2c3e50; }
+
+  /* Mobile tweaks */
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    h1 { font-size: 19px; }
+    .subtitle { font-size: 12px; }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .card .value { font-size: 22px; }
+    pre { font-size: 10px; max-height: 400px; }
+    .controls input[type="file"] { min-width: 100%; }
+    .controls button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🔍 Validator eBCC_T_NonOph</h1>
+  <p class="subtitle">
+    Validasi <strong>offline di browser HP</strong> — hasil langsung tampil di layar.<br>
+    Menerima file <code>.txt</code>, <code>.json</code>, atau teks apa pun berisi JSON.
+  </p>
+
+  <div class="controls" id="dropZone">
+    <input type="file" id="fileInput">
+    <button id="runBtn">▶ Validasi</button>
+  </div>
+
+  <div class="paste-area">
+    <div style="font-weight:600;margin-bottom:8px;font-size:14px;">
+      📋 Atau tempel isi file di sini
+    </div>
+    <textarea id="pasteArea" placeholder="Tempel JSON di sini (Copy dari Notepad / Word / browser, lalu paste)…"></textarea>
+    <div class="hint">
+      💡 File <code>.docx</code>? Buka di Word → <em>Select All → Copy</em> → paste ke sini.<br>
+      📱 <strong>Android</strong>: tap kotak ini → long-press → Paste.
+    </div>
+  </div>
+
+  <div id="statusMsg"></div>
+  <div id="filePreview" class="preview-box hidden"></div>
+  <div id="cards" class="cards hidden"></div>
+
+  <div id="outputArea" class="output-area hidden">
+    <h3 style="margin-top:0;font-size:16px;">📋 Laporan Lengkap</h3>
+    <pre id="output"></pre>
+  </div>
+
+  <div id="downloads" class="downloads hidden">
+    <span class="label">💾 (Opsional) Simpan report — hasil sudah tampil di atas:</span>
+    <button id="dlTxt" disabled>⬇ Report TXT</button>
+    <button id="dlJson" disabled>⬇ Report JSON</button>
+    <button id="copyTxt" class="copy" disabled>📋 Copy TXT ke Clipboard</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// KONSTANTA
+// ============================================================
+const EMPLOYEE_CODE_FIELDS = ["Employee_Code", "EmployeeCode", "EmployCode", "EmpCode", "EmployeeID", "EmployeeNo", "EmpID"];
+const CM_STATUSES = new Set(["C", "M"]);
+const TRACKED_ONLY_ACTIVITIES = new Set(["1000"]);
+
+const ACTIVITY_RULES = {
+  "7000": { uom:"HARI", qty:1, workdone:1, require_license:true, status_employee:"K" },
+  "1228": { uom:"KG", qty:1, workdone:1, require_license:true, flexrate:2450, status_employee:"K" },
+  "1229": { uom:"HARI", qty:1, workdone:1, require_license:true, flexrate:20000, status_employee:"K" },
+  "1261": { uom:"KG", qty_workdone_equal:true, flexrate:19100, status_employee:"KT" },
+  "1400": { uom:"HARI", qty:1, workdone:1, status_employee:"K" },
+  "1402": { uom:"HARI", qty:1, workdone:1, status_employee:"K" },
+  "201":  { uom:"METER", qty:500, workdone:500, status_employee:"K" },
+  "345":  { uom:"TPH", qty:7, workdone:7, status_employee:"K" },
+  "603":  { uom:"HA", qty_workdone_equal:true, status_employee:"K" },
+  "608":  { uom:"HA", flexrate_flexible:true, qty_workdone_equal:true, status_employee:"KT" },
+  "1200": { uom:"HARI", qty:1, workdone:1, status_employee:"K" },
+};
+
+const OPERATOR_KEYWORD = "OPERATOR";
+const OPERATOR_COSTCENTER = "SJZL020999";
+const OPERATOR_FORBIDDEN_STATUS = "KT";
+const LOADERS_JOBCODE = "LOADERS - HV";
+const LOADERS_EXPECTED_ACTIVITY = "1200";
+const LOADERS_BAD_STATUSES = CM_STATUSES;
+const LICENSE_EXEMPT_ACTIVITY = "7000";
+const LICENSE_EXEMPT_COSTCENTER = "SJZL020999";
+const TRACKED_ACTIVITY_1000 = "1000";
+
+// ============================================================
+// HELPERS
+// ============================================================
+function sval(v){ return (v === null || v === undefined) ? "" : String(v).trim(); }
+function toNumber(s){
+  if(s === null || s === undefined) return null;
+  s = String(s).trim();
+  if(s === "") return null;
+  const n = Number(s);
+  return Number.isNaN(n) ? null : n;
+}
+function numEqual(a, b){
+  const sa = (a === null || a === undefined) ? "" : String(a).trim();
+  const sb = (b === null || b === undefined) ? "" : String(b).trim();
+  if(sa === "" && sb === "") return true;
+  if(sa === "" || sb === "") return false;
+  const na = toNumber(sa), nb = toNumber(sb);
+  if(na === null || nb === null) return sa === sb;
+  return na === nb;
+}
+function getEmployeeCode(rec){
+  for(const key of EMPLOYEE_CODE_FIELDS){
+    const v = sval(rec[key]);
+    if(v) return v;
+  }
+  return "";
+}
+
+// ============================================================
+// VALIDATE RECORD
+// ============================================================
+function validateRecord(idx, rec){
+  const errors = [], warnings = [];
+  if(sval(rec.isRemoved) === "1") return { errors, warnings, skipped: true };
+
+  const activity = sval(rec.ActivityCode), uom = sval(rec.UOM);
+  const qty = sval(rec.Qty), workdone = sval(rec.Workdone);
+  const flexrate = sval(rec.Flexrate), license_no = sval(rec.LicenseNo);
+  const status = sval(rec.StatusEmployee), jobcode = sval(rec.Jobcode);
+  const cost_ctr = sval(rec.CostCenter), nonbcc = sval(rec.nonBcc_Code);
+  const emp_code = getEmployeeCode(rec);
+
+  const ctx = { row: idx, EmployeeCode: emp_code, nonBcc_Code: nonbcc,
+    ActivityCode: activity, Jobcode: jobcode, StatusEmployee: status,
+    UOM: uom, Qty: qty, Workdone: workdone, Flexrate: flexrate,
+    LicenseNo: license_no, CostCenter: cost_ctr };
+
+  const is_cm = CM_STATUSES.has(status);
+
+  if(activity in ACTIVITY_RULES){
+    const rule = ACTIVITY_RULES[activity];
+    if(is_cm){
+      if(uom.toUpperCase() !== "HARI"){
+        errors.push({...ctx, field:"UOM", message:`Status ${status} (C/M) pada ActivityCode ${activity} harus dengan UOM 'HARI', ditemukan '${uom}'`});
+      }
+    } else {
+      if(rule.uom && uom.toUpperCase() !== rule.uom.toUpperCase()){
+        errors.push({...ctx, field:"UOM", message:`UOM harus '${rule.uom}', ditemukan '${uom}'`});
+      }
+      if(rule.qty !== undefined && !numEqual(qty, rule.qty)){
+        errors.push({...ctx, field:"Qty", message:`Qty harus ${rule.qty}, ditemukan '${qty}'`});
+      }
+      if(rule.workdone !== undefined && !numEqual(workdone, rule.workdone)){
+        errors.push({...ctx, field:"Workdone", message:`Workdone harus ${rule.workdone}, ditemukan '${workdone}'`});
+      }
+      if(rule.qty_workdone_equal){
+        if(qty === "" && workdone === ""){
+          warnings.push({...ctx, field:"Qty/Workdone", message:"Qty dan Workdone kosong (belum diinput)"});
+        } else if(!numEqual(qty, workdone)){
+          errors.push({...ctx, field:"Qty/Workdone", message:`Qty ('${qty}') harus sama dengan Workdone ('${workdone}')`});
+        }
+      }
+      if(rule.require_license && license_no === ""){
+        const exempt = (activity === LICENSE_EXEMPT_ACTIVITY && cost_ctr === LICENSE_EXEMPT_COSTCENTER);
+        if(!exempt){
+          errors.push({...ctx, field:"LicenseNo", message:"LicenseNo wajib diisi (harus memiliki lisensi)"});
+        }
+      }
+      if(rule.flexrate !== undefined && !numEqual(flexrate, rule.flexrate)){
+        errors.push({...ctx, field:"Flexrate", message:`Flexrate harus ${rule.flexrate}, ditemukan '${flexrate}'`});
+      }
+      if(rule.status_employee !== undefined && status !== rule.status_employee){
+        errors.push({...ctx, field:"StatusEmployee", message:`StatusEmployee harus '${rule.status_employee}', ditemukan '${status}'`});
+      }
+    }
+  } else {
+    if(!TRACKED_ONLY_ACTIVITIES.has(activity)){
+      warnings.push({...ctx, field:"ActivityCode", message:`ActivityCode '${activity}' tidak dikenali — validasi activity di-skip`});
+    }
+  }
+
+  if(jobcode === LOADERS_JOBCODE && LOADERS_BAD_STATUSES.has(status)){
+    if(activity !== LOADERS_EXPECTED_ACTIVITY){
+      errors.push({...ctx, field:"ActivityCode", message:`Jobcode '${jobcode}' dengan Status ${status} harus ActivityCode='${LOADERS_EXPECTED_ACTIVITY}', ditemukan '${activity}'`});
+    }
+  }
+  if(jobcode.toUpperCase().includes(OPERATOR_KEYWORD) && status !== "K"){
+    if(cost_ctr !== OPERATOR_COSTCENTER){
+      errors.push({...ctx, field:"CostCenter", message:`Jobcode '${jobcode}' dengan StatusEmployee '${status}' (≠ K) wajib CostCenter='${OPERATOR_COSTCENTER}', ditemukan '${cost_ctr}'`});
+    }
+  }
+  if(jobcode.toUpperCase().includes(OPERATOR_KEYWORD) && status === OPERATOR_FORBIDDEN_STATUS){
+    errors.push({...ctx, field:"StatusEmployee", message:`Jobcode '${jobcode}' (OPERATOR) tidak boleh StatusEmployee='${OPERATOR_FORBIDDEN_STATUS}', ditemukan '${status}'`});
+  }
+  return { errors, warnings, skipped: false };
+}
+
+function checkOperatorLicenseConsistency(records){
+  const errors = [], groups = {};
+  records.forEach((rec, idx) => {
+    if(sval(rec.isRemoved) === "1") return;
+    const jobcode = sval(rec.Jobcode), status = sval(rec.StatusEmployee);
+    if(!jobcode.toUpperCase().includes(OPERATOR_KEYWORD) || status !== "K") return;
+    const emp = getEmployeeCode(rec);
+    if(!emp) return;
+    if(!groups[emp]) groups[emp] = [];
+    groups[emp].push([idx, rec]);
+  });
+  Object.entries(groups).forEach(([emp, entries]) => {
+    if(entries.length < 2) return;
+    const nonEmpty = [...new Set(entries.filter(([,r]) => sval(r.LicenseNo)).map(([,r]) => sval(r.LicenseNo)))].sort();
+    if(nonEmpty.length < 2) return;
+    entries.forEach(([idx, rec]) => {
+      const actual = sval(rec.LicenseNo);
+      if(actual === "") return;
+      errors.push({
+        row: idx, EmployeeCode: emp,
+        nonBcc_Code: sval(rec.nonBcc_Code), ActivityCode: sval(rec.ActivityCode),
+        Jobcode: sval(rec.Jobcode), StatusEmployee: sval(rec.StatusEmployee),
+        UOM: sval(rec.UOM), Qty: sval(rec.Qty), Workdone: sval(rec.Workdone),
+        Flexrate: sval(rec.Flexrate), LicenseNo: actual, CostCenter: sval(rec.CostCenter),
+        field: "LicenseNo",
+        message: `LicenseNo OPERATOR (Status K) tidak seragam untuk Employee_Code '${emp}'. Nilai unik: [${nonEmpty.map(x=>`'${x}'`).join(", ")}]. Record ini: '${actual}'`,
+      });
+    });
+  });
+  return errors;
+}
+
+function computeActivityStatusStats(records){
+  const act1000Status = {}; let act1000Total = 0;
+  const otherStatus = {}; let otherTotal = 0;
+  records.forEach(rec => {
+    if(sval(rec.isRemoved) === "1") return;
+    const act = sval(rec.ActivityCode), status = sval(rec.StatusEmployee) || "(kosong)";
+    if(act === TRACKED_ACTIVITY_1000){
+      act1000Total++;
+      act1000Status[status] = (act1000Status[status] || 0) + 1;
+    } else {
+      otherTotal++;
+      otherStatus[status] = (otherStatus[status] || 0) + 1;
+    }
+  });
+  return { act1000Status, act1000Total, otherStatus, otherTotal };
+}
+
+function formatStatusBreakdown(statusDict){
+  const lines = [];
+  ["K", "KT", "M", "C"].forEach(cat => {
+    lines.push(`  ${cat.padEnd(8)}: ${String(statusDict[cat] || 0).padStart(5)}`);
+  });
+  const others = Object.entries(statusDict).filter(([k]) => !["K","KT","M","C"].includes(k));
+  if(others.length){
+    const otherSum = others.reduce((s, [,v]) => s + v, 0);
+    lines.push(`  Lainnya : ${String(otherSum).padStart(5)}`);
+    others.sort((a,b) => b[1] - a[1]).forEach(([k, v]) => {
+      lines.push(`    ${k.padEnd(6)}: ${String(v).padStart(5)}`);
+    });
+  }
+  return lines;
+}
+
+function salvageJson(raw){
+  const result = {};
+  const pattern = /"([A-Za-z_][A-Za-z0-9_]*)"\s*:\s*\[/g;
+  let m;
+  while((m = pattern.exec(raw)) !== null){
+    const key = m[1];
+    if(key in result) continue;
+    const records = [];
+    let pos = m.index + m[0].length;
+    while(pos < raw.length){
+      while(pos < raw.length && " \t\n\r,".includes(raw[pos])) pos++;
+      if(pos >= raw.length) break;
+      if(raw[pos] === "]") break;
+      if(raw[pos] !== "{"){
+        const nxt = raw.indexOf("{", pos);
+        if(nxt === -1) break;
+        pos = nxt;
+      }
+      try {
+        const obj = parseObjectAt(raw, pos);
+        if(obj){ records.push(obj.value); pos = obj.end; } else break;
+      } catch(e){ break; }
+    }
+    if(records.length) result[key] = records;
+  }
+  return result;
+}
+
+function parseObjectAt(raw, start){
+  let depth = 0, inString = false, escape = false, i = start;
+  while(i < raw.length){
+    const c = raw[i];
+    if(escape){ escape = false; i++; continue; }
+    if(c === "\\"){ escape = true; i++; continue; }
+    if(c === '"'){ inString = !inString; i++; continue; }
+    if(inString){ i++; continue; }
+    if(c === "{") depth++;
+    else if(c === "}"){
+      depth--;
+      if(depth === 0){
+        try { return { value: JSON.parse(raw.slice(start, i+1)), end: i+1 }; }
+        catch(e){ return null; }
+      }
+    }
+    i++;
+  }
+  return null;
+}
+
+function parseContent(raw){
+  try {
+    const d = JSON.parse(raw);
+    if(d && typeof d === "object") return { data: d, mode: "clean" };
+  } catch(e){}
+  let salvaged = salvageJson(raw);
+  if(salvaged && Object.keys(salvaged).length > 0) return { data: salvaged, mode: "salvaged" };
+  const match = raw.match(/\{[\s\S]*\}/);
+  if(match){
+    try {
+      const d = JSON.parse(match[0]);
+      if(d && typeof d === "object") return { data: d, mode: "extracted" };
+    } catch(e){}
+  }
+  const arrMatch = raw.match(/\[[\s\S]*\]/);
+  if(arrMatch){
+    try {
+      const arr = JSON.parse(arrMatch[0]);
+      if(Array.isArray(arr) && arr.length > 0 && typeof arr[0] === "object"){
+        return { data: { eBCC_T_NonOph: arr }, mode: "extracted-array" };
+      }
+    } catch(e){}
+  }
+  throw new Error("File tidak mengandung JSON/array valid. Pastikan berisi data JSON eBCC_T_NonOph.");
+}
+
+// ============================================================
+// MAIN
+// ============================================================
+let lastReport = null;
+
+async function runValidation(){
+  const fileInput = document.getElementById("fileInput");
+  const pasteArea = document.getElementById("pasteArea");
+  const runBtn = document.getElementById("runBtn");
+  const statusMsg = document.getElementById("statusMsg");
+  const filePreview = document.getElementById("filePreview");
+  const cards = document.getElementById("cards");
+  const outputArea = document.getElementById("outputArea");
+  const output = document.getElementById("output");
+  const downloads = document.getElementById("downloads");
+  const dlTxt = document.getElementById("dlTxt");
+  const dlJson = document.getElementById("dlJson");
+  const copyTxt = document.getElementById("copyTxt");
+
+  statusMsg.innerHTML = "";
+  filePreview.classList.add("hidden");
+  cards.classList.add("hidden");
+  outputArea.classList.add("hidden");
+  downloads.classList.add("hidden");
+  dlTxt.disabled = dlJson.disabled = copyTxt.disabled = true;
+
+  let raw = "", sourceName = "";
+
+  if(fileInput.files.length){
+    const file = fileInput.files[0];
+    sourceName = file.name;
+    runBtn.disabled = true;
+    runBtn.textContent = "⏳ Memproses...";
+    try {
+      raw = await file.text();
+    } catch(e){
+      statusMsg.innerHTML = `<div class="status-msg error">✘ Gagal baca file: ${e.message}</div>`;
+      runBtn.disabled = false;
+      runBtn.textContent = "▶ Validasi";
+      return;
+    }
+  } else if(pasteArea.value.trim()){
+    sourceName = "(paste dari clipboard)";
+    raw = pasteArea.value;
+  } else {
+    statusMsg.innerHTML = '<div class="status-msg error">⚠ Pilih file ATAU tempel isi JSON di kotak paste!</div>';
+    return;
+  }
+
+  runBtn.disabled = true;
+  runBtn.textContent = "⏳ Memproses...";
+
+  const sizeKB = (raw.length / 1024).toFixed(1);
+  filePreview.classList.remove("hidden");
+  filePreview.innerHTML = `<strong>Sumber:</strong> ${sourceName} — <strong>Ukuran:</strong> ${raw.length.toLocaleString()} karakter (${sizeKB} KB)<br><strong>Preview:</strong>\n${raw.slice(0, 300).replace(/</g, "&lt;")}${raw.length > 300 ? "…" : ""}`;
+
+  try {
+    const parsed = parseContent(raw);
+    const data = parsed.data, mode = parsed.mode;
+    const records = data.eBCC_T_NonOph || [];
+    if(records.length === 0){
+      throw new Error("Tidak ditemukan data 'eBCC_T_NonOph'. Pastikan key-nya benar.");
+    }
+
+    const allErrors = [], allWarnings = [];
+    let skippedCount = 0;
+    records.forEach((rec, idx) => {
+      const r = validateRecord(idx, rec);
+      allErrors.push(...r.errors);
+      allWarnings.push(...r.warnings);
+      if(r.skipped) skippedCount++;
+    });
+    allErrors.push(...checkOperatorLicenseConsistency(records));
+
+    const invalidRowSet = new Set(allErrors.map(e => e.row));
+    const validCount = records.filter((rec, idx) =>
+      sval(rec.isRemoved) !== "1" && !invalidRowSet.has(idx)
+    ).length;
+    const stats = computeActivityStatusStats(records);
+
+    const lines = [];
+    lines.push("=".repeat(70));
+    lines.push(`VALIDASI eBCC_T_NonOph — ${sourceName}`);
+    lines.push(`Mode load: ${mode}`);
+    lines.push(`Total record: ${records.length}`);
+    lines.push("=".repeat(70));
+    lines.push("");
+    lines.push("=".repeat(70));
+    lines.push("RINGKASAN");
+    lines.push("=".repeat(70));
+    lines.push(`  Total record          : ${records.length}`);
+    lines.push(`  Di-skip (isRemoved=1) : ${skippedCount}`);
+    lines.push(`  ✔ Valid               : ${validCount}`);
+    lines.push(`  ✘ Invalid records     : ${invalidRowSet.size}`);
+    lines.push(`  Total errors          : ${allErrors.length}`);
+    lines.push(`  Total warnings        : ${allWarnings.length}`);
+    lines.push("");
+
+    lines.push("=".repeat(70));
+    lines.push(`ACTIVITY ${TRACKED_ACTIVITY_1000} — STATUS BREAKDOWN`);
+    lines.push("=".repeat(70));
+    lines.push(`Total record ActivityCode='${TRACKED_ACTIVITY_1000}' (excl. isRemoved=1): ${stats.act1000Total}`);
+    lines.push(...formatStatusBreakdown(stats.act1000Status));
+    lines.push("");
+
+    lines.push("=".repeat(70));
+    lines.push(`OTHER ACTIVITIES (non-${TRACKED_ACTIVITY_1000}) — STATUS BREAKDOWN`);
+    lines.push("=".repeat(70));
+    lines.push(`Total record ActivityCode!='${TRACKED_ACTIVITY_1000}' (excl. isRemoved=1): ${stats.otherTotal}`);
+    lines.push(...formatStatusBreakdown(stats.otherStatus));
+    lines.push("");
+
+    const byActivity = {};
+    allErrors.forEach(e => {
+      const act = e.ActivityCode || "(kosong)";
+      if(!byActivity[act]) byActivity[act] = [];
+      byActivity[act].push(e);
+    });
+    if(Object.keys(byActivity).length){
+      lines.push("Error per ActivityCode:");
+      Object.entries(byActivity).sort((a,b) => b[1].length - a[1].length).forEach(([act, errs]) => {
+        const rowCount = new Set(errs.map(e => e.row)).size;
+        lines.push(`  ${act.padEnd(10)} : ${String(errs.length).padStart(3)} error (${rowCount} record)`);
+      });
+      lines.push("");
+    }
+
+    const byField = {};
+    allErrors.forEach(e => { byField[e.field] = (byField[e.field] || 0) + 1; });
+    if(Object.keys(byField).length){
+      lines.push("Error per Field:");
+      Object.entries(byField).sort((a,b) => b[1] - a[1]).forEach(([f, c]) => {
+        lines.push(`  ${f.padEnd(24)} : ${String(c).padStart(3)} error`);
+      });
+      lines.push("");
+    }
+
+    const byEmployee = {};
+    allErrors.forEach(e => {
+      const emp = e.EmployeeCode || "(TANPA EMPLOYEE CODE)";
+      if(!byEmployee[emp]) byEmployee[emp] = [];
+      byEmployee[emp].push(e);
+    });
+
+    if(Object.keys(byEmployee).length){
+      lines.push("=".repeat(70));
+      lines.push("ERROR PER EMPLOYEE CODE");
+      lines.push("=".repeat(70));
+      Object.entries(byEmployee).sort((a,b) => b[1].length - a[1].length).forEach(([emp, errs]) => {
+        const rows = new Set(errs.map(e => e.row)).size;
+        lines.push("");
+        lines.push(`EMPLOYED CODE ${emp}  ERROR : ${errs.length} error (${rows} record)`);
+        lines.push("-".repeat(70));
+        errs.forEach(e => {
+          lines.push(`  [Row ${String(e.row).padStart(4)}] nonBcc=${e.nonBcc_Code}  Act='${e.ActivityCode}'  Job='${e.Jobcode}'  Status='${e.StatusEmployee}'`);
+          lines.push(`      Field   : ${e.field}`);
+          lines.push(`      Masalah : ${e.message}`);
+        });
+      });
+      lines.push("");
+    }
+
+    if(allWarnings.length){
+      lines.push("=".repeat(70));
+      lines.push(`WARNINGS (${allWarnings.length})`);
+      lines.push("=".repeat(70));
+      allWarnings.forEach(w => {
+        lines.push(`[Row ${String(w.row).padStart(4)}] EmployeeCode=${w.EmployeeCode}  nonBcc=${w.nonBcc_Code}`);
+        lines.push(`   Field   : ${w.field}`);
+        lines.push(`   Catatan : ${w.message}`);
+        lines.push("");
+      });
+    }
+
+    output.textContent = lines.join("\n");
+
+    cards.innerHTML = `
+      <div class="card info"><div class="label">Total Record</div><div class="value">${records.length}</div></div>
+      <div class="card ok"><div class="label">✔ Valid</div><div class="value">${validCount}</div></div>
+      <div class="card err"><div class="label">✘ Invalid</div><div class="value">${invalidRowSet.size}</div></div>
+      <div class="card err"><div class="label">Total Errors</div><div class="value">${allErrors.length}</div></div>
+      <div class="card warn"><div class="label">Warnings</div><div class="value">${allWarnings.length}</div></div>
+      <div class="card info"><div class="label">Skipped</div><div class="value">${skippedCount}</div></div>
+    `;
+    cards.classList.remove("hidden");
+    outputArea.classList.remove("hidden");
+    downloads.classList.remove("hidden");
+    dlTxt.disabled = dlJson.disabled = copyTxt.disabled = false;
+
+    lastReport = {
+      filename: sourceName,
+      txt: lines.join("\n"),
+      json: {
+        file: sourceName, mode,
+        summary: { total_records: records.length, skipped_removed: skippedCount,
+          valid: validCount, invalid_records: invalidRowSet.size,
+          total_errors: allErrors.length, total_warnings: allWarnings.length },
+        activity_1000_status: { total: stats.act1000Total, by_status: stats.act1000Status },
+        other_activities_status: { total: stats.otherTotal, by_status: stats.otherStatus },
+        errors_by_activity: Object.fromEntries(Object.entries(byActivity).map(([k,v]) => [k, v.length])),
+        errors_by_field: byField,
+        errors_by_employee: Object.fromEntries(Object.entries(byEmployee).map(([k,v]) => [k, {
+          error_count: v.length, record_count: new Set(v.map(e => e.row)).size,
+          rows: [...new Set(v.map(e => e.row))].sort((a,b) => a - b), errors: v,
+        }])),
+        errors: allErrors, warnings: allWarnings,
+      },
+    };
+
+    statusMsg.innerHTML = `<div class="status-msg success">✔ Validasi selesai — <strong>${records.length} record</strong> diproses, <strong>${allErrors.length} error</strong> ditemukan. Hasil tampil di bawah.</div>`;
+  } catch(e){
+    statusMsg.innerHTML = `<div class="status-msg error">✘ Gagal memproses: ${e.message}</div>`;
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = "▶ Validasi";
+  }
+}
+
+function download(filename, content, type){
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("runBtn").addEventListener("click", runValidation);
+document.getElementById("dlTxt").addEventListener("click", () => {
+  if(lastReport) download("validation_report.txt", lastReport.txt, "text/plain");
+});
+document.getElementById("dlJson").addEventListener("click", () => {
+  if(lastReport) download("validation_report.json", JSON.stringify(lastReport.json, null, 2), "application/json");
+});
+document.getElementById("copyTxt").addEventListener("click", async () => {
+  if(!lastReport) return;
+  try {
+    await navigator.clipboard.writeText(lastReport.txt);
+    const btn = document.getElementById("copyTxt");
+    const orig = btn.textContent;
+    btn.textContent = "✔ Tersalin!";
+    setTimeout(() => btn.textContent = orig, 2000);
+  } catch(e){
+    alert("Gagal copy — coba pakai tombol Download");
+  }
+});
+
+const dropZone = document.getElementById("dropZone");
+["dragenter", "dragover"].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    dropZone.classList.add("drag-over");
+  });
+});
+["dragleave", "drop"].forEach(evt => {
+  dropZone.addEventListener(evt, e => {
+    e.preventDefault(); e.stopPropagation();
+    dropZone.classList.remove("drag-over");
+  });
+});
+dropZone.addEventListener("drop", e => {
+  const f = e.dataTransfer.files[0];
+  if(!f) return;
+  const dt = new DataTransfer();
+  dt.items.add(f);
+  document.getElementById("fileInput").files = dt.files;
+  runValidation();
+});
+</script>
+</body>
+</html>
